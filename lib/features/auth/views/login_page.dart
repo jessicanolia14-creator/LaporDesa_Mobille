@@ -30,7 +30,6 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _hidePassword = true;
-  bool _isLoggingIn = false;
 
   @override
   void dispose() {
@@ -83,9 +82,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Future<void> _login() async {
-    if (_isLoggingIn) return;
-
+  void _login() {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -95,52 +92,14 @@ class _LoginPageState extends State<LoginPage> {
     final phone = _phoneController.text.trim();
     final password = _passwordController.text;
 
-    setState(() {
-      _isLoggingIn = true;
-    });
+    final isValid =
+        widget.authenticate?.call(phone, password) ??
+        _authViewModel.login(phone, password);
 
-    try {
-      if (widget.authenticate != null) {
-        // Mempertahankan callback untuk pengujian widget.
-        final isValid = widget.authenticate!(phone, password);
-
-        if (!mounted) return;
-
-        if (!isValid) {
-          _showMessage('Login gagal', 'Nomor HP atau password salah.');
-          return;
-        }
-      } else {
-        // Login utama menggunakan backend Node.js dan MySQL.
-        await _authViewModel.loginWithApi(phone, password);
-
-        if (!mounted) return;
-      }
-
+    if (isValid) {
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    } catch (error) {
-      if (!mounted) return;
-
-      final detail = error.toString().replaceFirst('Exception: ', '').trim();
-      final message = detail.contains('Failed to fetch') ||
-              detail.contains('ClientException') ||
-              detail.contains('SocketException')
-          ? 'Server belum terjangkau. Pastikan backend berjalan di '
-              'http://localhost:5000 lalu coba lagi.'
-          : detail.isEmpty
-          ? 'Login gagal. Periksa data dan koneksi ke server.'
-          : detail;
-
-      _showMessage(
-        'Login gagal',
-        message,
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoggingIn = false;
-        });
-      }
+    } else {
+      _showMessage('Login gagal', 'Nomor HP atau password salah.');
     }
   }
 

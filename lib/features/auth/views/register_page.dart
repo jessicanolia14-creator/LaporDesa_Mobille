@@ -30,7 +30,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
   bool _hidePassword = true;
   bool _hideConfirmPassword = true;
-  bool _isRegistering = false;
 
   String? _selectedRt;
 
@@ -80,78 +79,37 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  Future<void> _register() async {
-    if (_isRegistering) return;
-
+  void _register() {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    if (_selectedRt == null) return;
+    _authViewModel.register(
+      name: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+      password: _passwordController.text,
+      address: _addressController.text.trim(),
+      rt: _selectedRt!,
+    );
 
-    setState(() {
-      _isRegistering = true;
-    });
+    final messenger = ScaffoldMessenger.of(context);
 
-    try {
-      await _authViewModel.registerWithApi(
-        name: _nameController.text.trim(),
-        phone: _phoneController.text.trim(),
-        password: _passwordController.text,
-        confirmPassword: _confirmController.text,
-        address: _addressController.text.trim(),
-        rt: _selectedRt!,
+    _backToLogin();
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: green,
+          content: Text(
+            'Registrasi berhasil! Silakan login '
+            'dengan akun yang baru dibuat.',
+            style: _textStyle(size: 13, color: Colors.white),
+          ),
+        ),
       );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            backgroundColor: green,
-            content: Text(
-              'Registrasi berhasil! Silakan login '
-              'dengan akun yang baru dibuat.',
-              style: _textStyle(size: 13, color: Colors.white),
-            ),
-          ),
-        );
-
-      _backToLogin();
-    } catch (error) {
-      if (!mounted) return;
-
-      final detail = error.toString().replaceFirst('Exception: ', '').trim();
-      final message = detail.contains('Failed to fetch') ||
-              detail.contains('ClientException') ||
-              detail.contains('SocketException')
-          ? 'Server belum terjangkau. Pastikan backend berjalan di '
-              'http://localhost:5000 lalu coba lagi.'
-          : detail.isEmpty
-          ? 'Registrasi gagal. Periksa data dan koneksi ke server.'
-          : detail;
-
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              message,
-              style: _textStyle(size: 13, color: Colors.white),
-            ),
-          ),
-        );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isRegistering = false;
-        });
-      }
-    }
   }
 
   Widget _fieldIcon(IconData icon) {
@@ -355,7 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
       width: double.infinity,
       height: 48,
       child: ElevatedButton(
-        onPressed: _isRegistering ? null : _register,
+        onPressed: _register,
         style: ElevatedButton.styleFrom(
           backgroundColor: green,
           foregroundColor: Colors.white,

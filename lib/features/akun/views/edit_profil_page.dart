@@ -49,7 +49,6 @@ class _EditProfilPageState extends State<EditProfilPage> {
   String? _selectedRt;
   bool _rtExpanded = false;
   bool _pickingPhoto = false;
-  bool _savingProfile = false;
 
   @override
   void initState() {
@@ -152,30 +151,22 @@ class _EditProfilPageState extends State<EditProfilPage> {
     }
   }
 
-  Future<void> _saveProfile() async {
+  void _saveProfile() {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    setState(() => _savingProfile = true);
-    try {
-      await _akunViewModel.saveProfile(
-        name: _nameController.text,
-        phone: _phoneController.text,
-        address: _addressController.text,
-        rt: _selectedRt!,
-        photoBytes: _photo,
-      );
-      if (mounted) Navigator.of(context).pop<bool>(true);
-    } catch (error) {
-      if (!mounted) return;
-      final message = error.toString().replaceFirst('Exception: ', '');
-      _showMessage('Profil gagal disimpan: $message');
-    } finally {
-      if (mounted) setState(() => _savingProfile = false);
-    }
+    _akunViewModel.saveProfile(
+      name: _nameController.text,
+      phone: _phoneController.text,
+      address: _addressController.text,
+      rt: _selectedRt!,
+      photoBytes: _photo,
+    );
+
+    Navigator.of(context).pop<bool>(true);
   }
 
   void _navigate(int index) {
@@ -602,7 +593,7 @@ class _EditProfilPageState extends State<EditProfilPage> {
             child: SizedBox(
               height: 51 * scale,
               child: ElevatedButton(
-                onPressed: _pickingPhoto || _savingProfile ? null : _saveProfile,
+                onPressed: _pickingPhoto ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _green,
                   foregroundColor: Colors.white,

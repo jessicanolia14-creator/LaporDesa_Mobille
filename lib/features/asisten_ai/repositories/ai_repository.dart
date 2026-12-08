@@ -8,12 +8,15 @@ class AiRepository {
   final String baseUrl;
 
   Future<String> getResponse(String question) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
     try {
       final request = await client.postUrl(Uri.parse('$baseUrl/api/chat'));
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode({'question': question}));
-      final response = await request.close().timeout(const Duration(seconds: 90));
+      final response = await request.close().timeout(
+        const Duration(seconds: 90),
+      );
       final raw = await utf8.decoder.bind(response).join();
       final data = jsonDecode(raw);
       if (data is! Map<String, dynamic>) {
