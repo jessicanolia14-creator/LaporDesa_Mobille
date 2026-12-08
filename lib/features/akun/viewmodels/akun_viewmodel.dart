@@ -11,14 +11,14 @@ class AkunViewModel extends ChangeNotifier {
 
   AkunModel get profile => _repository.profile;
 
-  void saveProfile({
+  Future<void> saveProfile({
     required String name,
     required String phone,
     required String address,
     required String rt,
     Uint8List? photoBytes,
-  }) {
-    _repository.saveProfile(
+  }) async {
+    await _repository.saveProfile(
       name: name,
       phone: phone,
       address: address,

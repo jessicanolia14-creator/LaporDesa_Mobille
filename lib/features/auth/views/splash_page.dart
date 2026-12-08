@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../repositories/auth_repository.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -28,10 +29,15 @@ class _SplashPageState extends State<SplashPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      _timer = Timer(_splashDuration, () {
+      _timer = Timer(_splashDuration, () async {
         if (!mounted) return;
 
-        Navigator.of(context).pushReplacementNamed('/login');
+        final hasValidSession = await AuthRepository().restoreSession();
+        if (!mounted) return;
+
+        Navigator.of(context).pushReplacementNamed(
+          hasValidSession ? '/home' : '/login',
+        );
       });
     });
   }
