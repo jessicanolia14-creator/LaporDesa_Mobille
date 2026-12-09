@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lapordesa/features/auth/repositories/mobile_api.dart';
 
 import '../models/home_report.dart';
 
-/// Sumber data kartu laporan beranda. Saat ini masih data contoh lokal.
+/// Sumber data kartu laporan Beranda.
 class HomeRepository {
   static const List<HomeReport> reports = [
     HomeReport(
@@ -43,5 +44,12 @@ class HomeRepository {
     ),
   ];
 
-  List<HomeReport> getReports() => List<HomeReport>.unmodifiable(reports);
+  List<HomeReport> getReports() {
+    return List<HomeReport>.unmodifiable(reports);
+  }
+
+  /// Mengambil ringkasan dan laporan terbaru milik warga yang login.
+  Future<Map<String, dynamic>> fetchHomeData() {
+    return MobileApi.fetchMobileHome();
+  }
 }

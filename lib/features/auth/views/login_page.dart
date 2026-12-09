@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../viewmodels/auth_viewmodel.dart';
+import '../repositories/mobile_api.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.authenticate});
@@ -82,7 +83,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _login() {
+  Future<void> _login() async {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -92,14 +93,24 @@ class _LoginPageState extends State<LoginPage> {
     final phone = _phoneController.text.trim();
     final password = _passwordController.text;
 
-    final isValid =
-        widget.authenticate?.call(phone, password) ??
-        _authViewModel.login(phone, password);
+    if (widget.authenticate != null) {
+      if (widget.authenticate!(phone, password)) {
+        if (mounted) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+        }
+      } else {
+        _showMessage('Login gagal', 'Nomor HP atau password salah.');
+      }
+      return;
+    }
 
-    if (isValid) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    } else {
-      _showMessage('Login gagal', 'Nomor HP atau password salah.');
+    try {
+      await MobileApi.login(phone, password);
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+      }
+    } on MobileApiException catch (error) {
+      if (mounted) _showMessage('Login gagal', error.message);
     }
   }
 

@@ -29,6 +29,7 @@ class _AiChatPageState extends State<AiChatPage> {
     super.initState();
 
     _viewModel = AiViewModel();
+    _viewModel.muatPertanyaanUmum();
 
     if (widget.initialQuestion.trim().isNotEmpty) {
       _viewModel.sendMessage(widget.initialQuestion);
@@ -165,8 +166,8 @@ class _AiChatPageState extends State<AiChatPage> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Tetap memakai pertanyaan asli dari AiViewModel.
-                  ...AiViewModel.quickQuestions.asMap().entries.map((entry) {
+                  // Pertanyaan umum berasal dari endpoint Bantuan backend.
+                  ..._viewModel.quickQuestions.asMap().entries.map((entry) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 9),
                       child: _buildQuestionBubble(entry.value, entry.key),

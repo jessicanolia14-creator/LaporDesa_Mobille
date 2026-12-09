@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../viewmodels/auth_viewmodel.dart';
+import '../repositories/mobile_api.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -79,20 +80,30 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  void _register() {
+  Future<void> _register() async {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    _authViewModel.register(
-      name: _nameController.text.trim(),
-      phone: _phoneController.text.trim(),
-      password: _passwordController.text,
-      address: _addressController.text.trim(),
-      rt: _selectedRt!,
-    );
+    try {
+      await MobileApi.register(
+        name: _nameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        password: _passwordController.text,
+        address: _addressController.text.trim(),
+        rt: _selectedRt!,
+      );
+    } on MobileApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+
+    if (!mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
 

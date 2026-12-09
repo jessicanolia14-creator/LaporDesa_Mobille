@@ -12,12 +12,18 @@ class NotifikasiPage extends StatelessWidget {
   static const Color _ink = Color(0xFF080808);
   static const Color _muted = Color(0xFF68717B);
   static const Color _neutral = Color(0xFF506788);
-
-  static final NotifikasiViewModel _viewModel = NotifikasiViewModel();
   static const Color _cardGrey = Color(0xFFEDF0F3);
   static const Color _border = Color(0xFFD1D6DD);
 
-  static Future<int?> open(BuildContext context) {
+  static final NotifikasiViewModel _viewModel = NotifikasiViewModel();
+
+  static Future<int?> open(BuildContext context) async {
+    try {
+      await _viewModel.loadNotifications();
+    } catch (_) {
+      // Halaman tetap bisa dibuka jika server tidak dapat dijangkau.
+    }
+
     return Navigator.of(context).push<int>(
       PageRouteBuilder<int>(
         pageBuilder: (context, animation, secondaryAnimation) {
@@ -167,7 +173,6 @@ class NotifikasiPage extends StatelessWidget {
             ),
           ],
         );
-        break;
 
       case NotificationIconKind.completed:
         icon = Container(
@@ -187,7 +192,6 @@ class NotifikasiPage extends StatelessWidget {
             size: 33 * scale,
           ),
         );
-        break;
 
       case NotificationIconKind.standard:
         icon = Icon(
@@ -195,7 +199,6 @@ class NotifikasiPage extends StatelessWidget {
           size: 45 * scale,
           color: notification.iconColor,
         );
-        break;
     }
 
     return Container(
@@ -220,8 +223,16 @@ class NotifikasiPage extends StatelessWidget {
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          _showNotification(context, notification);
+        onTap: () async {
+          try {
+            await _viewModel.markAsRead(notification);
+          } catch (_) {
+            // Detail tetap bisa dibuka jika permintaan gagal.
+          }
+
+          if (context.mounted) {
+            _showNotification(context, notification);
+          }
         },
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -279,6 +290,20 @@ class NotifikasiPage extends StatelessWidget {
     );
   }
 
+  Widget _sectionTitle(String title, double scale) {
+    return Padding(
+      padding: EdgeInsets.only(left: 7 * scale),
+      child: Text(
+        title,
+        style: _textStyle(
+          size: 24 * scale,
+          weight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+
   Widget _content(BuildContext context, double scale) {
     return ListView(
       padding: EdgeInsets.only(top: 8 * scale, bottom: 24 * scale),
@@ -302,17 +327,7 @@ class NotifikasiPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: EdgeInsets.only(left: 7 * scale),
-                child: Text(
-                  'Hari Ini',
-                  style: _textStyle(
-                    size: 24 * scale,
-                    weight: FontWeight.w700,
-                    height: 1.2,
-                  ),
-                ),
-              ),
+              _sectionTitle('Hari Ini', scale),
               SizedBox(height: 28 * scale),
               for (int index = 0; index < _viewModel.today.length; index++) ...[
                 _notificationCard(
@@ -324,17 +339,7 @@ class NotifikasiPage extends StatelessWidget {
                   SizedBox(height: 10 * scale),
               ],
               SizedBox(height: 31 * scale),
-              Padding(
-                padding: EdgeInsets.only(left: 7 * scale),
-                child: Text(
-                  'Kemarin',
-                  style: _textStyle(
-                    size: 24 * scale,
-                    weight: FontWeight.w700,
-                    height: 1.2,
-                  ),
-                ),
-              ),
+              _sectionTitle('Kemarin', scale),
               SizedBox(height: 15 * scale),
               for (final notification in _viewModel.yesterday)
                 _notificationCard(
@@ -343,6 +348,18 @@ class NotifikasiPage extends StatelessWidget {
                   scale: scale,
                   welcome: true,
                 ),
+              if (_viewModel.older.isNotEmpty) ...[
+                SizedBox(height: 31 * scale),
+                _sectionTitle('Sebelumnya', scale),
+                SizedBox(height: 15 * scale),
+                for (final notification in _viewModel.older)
+                  _notificationCard(
+                    context: context,
+                    notification: notification,
+                    scale: scale,
+                    welcome: true,
+                  ),
+              ],
             ],
           ),
         ),

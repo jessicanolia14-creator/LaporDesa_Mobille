@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:lapordesa/features/laporan/models/laporan_lokal.dart';
 import 'package:lapordesa/features/laporan/viewmodels/laporan_viewmodel.dart';
+import 'package:lapordesa/features/laporan/utils/koordinat_lokasi.dart';
 
 export 'package:lapordesa/features/laporan/models/laporan_lokal.dart';
 
@@ -43,6 +44,8 @@ class _TentukanLokasiPageState extends State<TentukanLokasiPage>
 
   String? _selectedRt;
   String? _lokasi;
+  double? _latitude;
+  double? _longitude;
 
   bool _waitingForMaps = false;
   bool _openingMaps = false;
@@ -221,8 +224,12 @@ class _TentukanLokasiPageState extends State<TentukanLokasiPage>
 
       if (!mounted || result == null) return;
 
+      final coordinates = parseKoordinatLokasi(result);
+
       setState(() {
         _lokasi = result;
+        _latitude = coordinates?.latitude;
+        _longitude = coordinates?.longitude;
       });
     } finally {
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -297,6 +304,11 @@ class _TentukanLokasiPageState extends State<TentukanLokasiPage>
 
     FocusScope.of(context).unfocus();
 
+    if (widget.foto.length != 1) {
+      _message('Foto wajib ada. Lampirkan satu foto terlebih dahulu.');
+      return;
+    }
+
     final String lokasi = (_lokasi ?? '').trim();
     final String? rt = _selectedRt;
 
@@ -325,6 +337,8 @@ class _TentukanLokasiPageState extends State<TentukanLokasiPage>
           rt: rt,
           patokan: _patokanController.text.trim(),
           dibuatPada: DateTime.now(),
+          latitude: _latitude,
+          longitude: _longitude,
         ),
       );
     } catch (_) {
@@ -352,7 +366,7 @@ class _TentukanLokasiPageState extends State<TentukanLokasiPage>
           ),
           content: Text(
             'Detail laporan dan lokasi sudah tersimpan '
-            'di aplikasi.',
+                'di aplikasi.',
             style: _textStyle(size: 14, color: _muted),
           ),
           actions: [

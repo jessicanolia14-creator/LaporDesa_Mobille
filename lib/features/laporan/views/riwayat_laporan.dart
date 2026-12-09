@@ -37,6 +37,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
 
   String _selectedFilter = 'Semua';
   String? _selectedReportId;
+  List<LaporanLokal>? _serverReports;
 
   @override
   void initState() {
@@ -61,22 +62,35 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
 
   Future<void> _loadReports() async {
     try {
-      await _viewModel.muat();
+      final List<LaporanLokal> reports =
+          await _viewModel.muatRiwayatServer();
 
       if (!mounted) return;
 
-      setState(() {});
+      setState(() {
+        _serverReports = reports;
+      });
     } catch (_) {
+      if (!mounted) return;
+
+      try {
+        await _viewModel.muat();
+      } catch (_) {
+        // Jika server dan cache lokal gagal, tetap tampilkan daftar kosong.
+      }
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Riwayat tersimpan belum bisa dibaca. '
-            'Silakan buka kembali halaman ini.',
+            'Riwayat dari server belum bisa dimuat. Menampilkan data tersimpan.',
           ),
         ),
       );
+      setState(() {
+        _serverReports = null;
+      });
     }
   }
 
@@ -116,16 +130,18 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   }
 
   List<_HistoryReport> get _visibleReports {
-    final List<LaporanLokal> savedReports = _viewModel.daftarTerbaru;
+    final List<LaporanLokal> savedReports =
+        _serverReports ?? _viewModel.daftarTerbaru;
 
     final List<_HistoryReport> allReports = [
       for (final LaporanLokal report in savedReports)
         _HistoryReport(
-          id: 'lokal-${report.dibuatPada.microsecondsSinceEpoch}',
+          id: report.serverId?.toString() ??
+              'lokal-${report.dibuatPada.microsecondsSinceEpoch}',
           title: report.judul,
           date: _formatDate(report.dibuatPada),
-          status: 'Diproses',
-          image: '',
+          status: report.status,
+          image: report.fotoUrl ?? '',
           photoBytes: report.foto.isEmpty ? null : report.foto.first,
           fallbackIcon: Icons.description_outlined,
           laporan: report,
@@ -264,7 +280,16 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
         errorBuilder: (context, error, stackTrace) => fallback(),
       );
     } else if (report.image.isNotEmpty) {
-      image = Image.asset(
+      final Uri? imageUri = Uri.tryParse(report.image);
+      image = imageUri != null && imageUri.hasScheme
+          ? Image.network(
+        report.image,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (context, error, stackTrace) => fallback(),
+      )
+          : Image.asset(
         report.image,
         fit: BoxFit.cover,
         alignment: Alignment.center,

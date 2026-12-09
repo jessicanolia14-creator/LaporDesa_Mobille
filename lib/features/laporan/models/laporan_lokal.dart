@@ -13,6 +13,11 @@ class LaporanLokal {
     required this.rt,
     required this.patokan,
     required this.dibuatPada,
+    this.latitude,
+    this.longitude,
+    this.fotoUrl,
+    this.serverId,
+    this.status = 'Diproses',
   });
 
   final String judul;
@@ -22,6 +27,11 @@ class LaporanLokal {
   final String rt;
   final String patokan;
   final DateTime dibuatPada;
+  final double? latitude;
+  final double? longitude;
+  final String? fotoUrl;
+  final int? serverId;
+  final String status;
 
   static final List<LaporanLokal> daftar = [];
 
@@ -47,6 +57,11 @@ class LaporanLokal {
       'rt': rt,
       'patokan': patokan,
       'dibuatPada': dibuatPada.toIso8601String(),
+      'latitude': latitude,
+      'longitude': longitude,
+      'fotoUrl': fotoUrl,
+      'serverId': serverId,
+      'status': status,
     };
   }
 
@@ -61,6 +76,11 @@ class LaporanLokal {
       rt: json['rt'] as String,
       patokan: json['patokan'] as String,
       dibuatPada: DateTime.parse(json['dibuatPada'] as String),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      fotoUrl: json['fotoUrl'] as String?,
+      serverId: (json['serverId'] as num?)?.toInt(),
+      status: json['status'] as String? ?? 'Diproses',
     );
   }
 

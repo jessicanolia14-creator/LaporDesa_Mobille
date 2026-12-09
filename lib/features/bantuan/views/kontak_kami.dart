@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class KontakKamiPage extends StatelessWidget {
+import '../models/bantuan_faq.dart';
+import '../repositories/bantuan_repository.dart';
+
+class KontakKamiPage extends StatefulWidget {
   const KontakKamiPage({super.key});
 
+  @override
+  State<KontakKamiPage> createState() => _KontakKamiPageState();
+}
+
+class _KontakKamiPageState extends State<KontakKamiPage> {
   static const Color _green = Color(0xFF08935B);
   static const Color _darkGreen = Color(0xFF00865B);
   static const Color _mint = Color(0xFFD3F7E9);
@@ -15,9 +23,15 @@ class KontakKamiPage extends StatelessWidget {
   static const Color _border = Color(0xFFD1D6DD);
 
   // Data kontak Ketua RT sesuai Figma.
-  static const String _phone = '08123456';
-  static const String _whatsAppNumber = '628123456';
-  static const String _email = 'joko@gmail.com';
+  static const String _fallbackPhone = '08123456';
+  static const String _fallbackWhatsApp = '628123456';
+  static const String _fallbackEmail = 'joko@gmail.com';
+  static const String _fallbackHours = '08.00-17.00 WIB';
+
+  String _phone = _fallbackPhone;
+  String _whatsApp = _fallbackWhatsApp;
+  String _email = _fallbackEmail;
+  String _operationalHours = _fallbackHours;
 
   static const String _address =
       'Jl. Melati, RT 01, RW 01\n'
@@ -29,6 +43,60 @@ class KontakKamiPage extends StatelessWidget {
   static const String _mapsAddress =
       'Jl. Melati, RT 01, RW 01, Sukoharjo 1, '
       'Kecamatan Sukoharjo, Kabupaten Pringsewu, Lampung';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContactData();
+  }
+
+  Future<void> _loadContactData() async {
+    try {
+      final BantuanData help = await const BantuanRepository().ambilData();
+      if (!mounted) return;
+
+      String? phone;
+      String? whatsApp;
+      String? email;
+      for (final BantuanKontak channel in help.saluranKontak) {
+        switch (channel.tipe.toLowerCase()) {
+          case 'telepon':
+            phone = channel.nilai;
+            break;
+          case 'whatsapp':
+            whatsApp = channel.nilai;
+            break;
+          case 'email':
+            email = channel.nilai;
+            break;
+        }
+      }
+
+      setState(() {
+        if (phone != null) _phone = phone;
+        if (whatsApp != null) _whatsApp = whatsApp;
+        if (email != null) _email = email;
+        if (help.jamOperasional?.isNotEmpty == true) {
+          _operationalHours = help.jamOperasional!;
+        }
+      });
+    } catch (_) {
+      // Nilai bawaan tetap dipakai jika endpoint bantuan gagal.
+    }
+  }
+
+  Uri _whatsAppUri() {
+    final Uri? configuredUri = Uri.tryParse(_whatsApp);
+    if (configuredUri != null && configuredUri.hasScheme) return configuredUri;
+
+    String digits = _whatsApp.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('0')) {
+      digits = '62${digits.substring(1)}';
+    } else if (digits.startsWith('8')) {
+      digits = '62$digits';
+    }
+    return Uri.https('wa.me', '/$digits');
+  }
 
   TextStyle _textStyle({
     required double size,
@@ -210,7 +278,7 @@ class KontakKamiPage extends StatelessWidget {
       width: double.infinity,
       child: ElevatedButton(
         onPressed: () {
-          _openLink(context, Uri.parse('https://wa.me/$_whatsAppNumber'));
+          _openLink(context, _whatsAppUri());
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: _green,
@@ -263,7 +331,7 @@ class KontakKamiPage extends StatelessWidget {
               SizedBox(height: 18 * scale),
               _contactCard(
                 title: 'Telepon',
-                detail: '$_phone\n(08.00-17.00 WIB)',
+                detail: '$_phone\n($_operationalHours)',
                 icon: Icons.phone_rounded,
                 scale: scale,
                 onTap: () {

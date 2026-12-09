@@ -61,6 +61,10 @@ class DetailRiwayatPage extends StatelessWidget {
   }
 
   void _lihatFoto(BuildContext context, int index) {
+    final ImageProvider photoProvider = laporan.foto.isNotEmpty
+        ? MemoryImage(laporan.foto[index])
+        : NetworkImage(laporan.fotoUrl!);
+
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -100,8 +104,8 @@ class DetailRiwayatPage extends StatelessWidget {
                     minScale: 1,
                     maxScale: 4,
                     child: Center(
-                      child: Image.memory(
-                        laporan.foto[index],
+                      child: Image(
+                        image: photoProvider,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return _fotoGagal();
@@ -139,7 +143,7 @@ class DetailRiwayatPage extends StatelessWidget {
   }
 
   Widget _fotoUtama(BuildContext context) {
-    if (laporan.foto.isEmpty) {
+    if (laporan.foto.isEmpty && (laporan.fotoUrl?.isEmpty ?? true)) {
       return SizedBox(
         height: 220,
         child: ClipRRect(
@@ -161,8 +165,10 @@ class DetailRiwayatPage extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 height: 230,
-                child: Image.memory(
-                  laporan.foto.first,
+                child: Image(
+                  image: laporan.foto.isNotEmpty
+                      ? MemoryImage(laporan.foto.first)
+                      : NetworkImage(laporan.fotoUrl!),
                   fit: BoxFit.cover,
                   filterQuality: FilterQuality.high,
                   errorBuilder: (context, error, stackTrace) {
@@ -271,17 +277,18 @@ class DetailRiwayatPage extends StatelessWidget {
   }
 
   Widget _status() {
+    final bool finished = laporan.status == 'Selesai';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E1),
+        color: finished ? _green : const Color(0xFFFFF3E1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        'Diproses',
+        laporan.status,
         style: _style(
           12,
-          color: const Color(0xFFD98200),
+          color: finished ? Colors.white : const Color(0xFFD98200),
           weight: FontWeight.w600,
         ),
       ),
@@ -289,7 +296,12 @@ class DetailRiwayatPage extends StatelessWidget {
   }
 
   Widget _fotoLaporan(BuildContext context) {
-    if (laporan.foto.isEmpty) {
+    final int photoCount = laporan.foto.isNotEmpty
+        ? laporan.foto.length
+        : laporan.fotoUrl?.isNotEmpty == true
+        ? 1
+        : 0;
+    if (photoCount == 0) {
       return const SizedBox.shrink();
     }
 
@@ -307,7 +319,7 @@ class DetailRiwayatPage extends StatelessWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: laporan.foto.length,
+            itemCount: photoCount,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               crossAxisSpacing: 10,
@@ -315,6 +327,9 @@ class DetailRiwayatPage extends StatelessWidget {
               childAspectRatio: 1,
             ),
             itemBuilder: (context, index) {
+              final ImageProvider photoProvider = laporan.foto.isNotEmpty
+                  ? MemoryImage(laporan.foto[index])
+                  : NetworkImage(laporan.fotoUrl!);
               return Semantics(
                 button: true,
                 label: 'Lihat foto laporan ${index + 1}',
@@ -322,8 +337,8 @@ class DetailRiwayatPage extends StatelessWidget {
                   onTap: () => _lihatFoto(context, index),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.memory(
-                      laporan.foto[index],
+                    child: Image(
+                      image: photoProvider,
                       fit: BoxFit.cover,
                       filterQuality: FilterQuality.high,
                       errorBuilder: (context, error, stackTrace) {

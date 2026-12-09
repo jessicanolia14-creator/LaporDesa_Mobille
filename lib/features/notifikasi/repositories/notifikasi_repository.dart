@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:lapordesa/features/auth/repositories/mobile_api.dart';
 
 import '../models/notification_data.dart';
 
-/// Sumber data notifikasi demo (belum terhubung ke server).
 class NotifikasiRepository {
   const NotifikasiRepository();
 
@@ -40,9 +40,7 @@ class NotifikasiRepository {
     ),
     NotificationData(
       title: 'Laporan selesai',
-      message:
-          'Laporan “Saluran Air Tersumbat” telah '
-          'diselesaikan.',
+      message: 'Laporan “Saluran Air Tersumbat” telah diselesaikan.',
       time: '5 jam yang lalu',
       icon: Icons.check_rounded,
       iconColor: _green,
@@ -64,4 +62,16 @@ class NotifikasiRepository {
 
   List<NotificationData> getToday() => today;
   List<NotificationData> getYesterday() => yesterday;
+
+  Future<Map<String, dynamic>> fetchNotifications() {
+    return MobileApi.fetchMobileNotifications();
+  }
+
+  Future<void> markAsRead(int notificationId) {
+    return MobileApi.markNotificationAsRead(notificationId);
+  }
+
+  Future<void> markAllAsRead() {
+    return MobileApi.markAllNotificationsAsRead();
+  }
 }

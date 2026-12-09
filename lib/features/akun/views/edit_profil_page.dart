@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:lapordesa/features/akun/repositories/akun_repository.dart';
 import 'package:lapordesa/features/akun/viewmodels/akun_viewmodel.dart';
+import 'package:lapordesa/features/auth/repositories/mobile_api.dart';
 
 class EditProfilPage extends StatefulWidget {
   const EditProfilPage({super.key, this.onNavigationSelected});
@@ -49,6 +50,8 @@ class _EditProfilPageState extends State<EditProfilPage> {
   String? _selectedRt;
   bool _rtExpanded = false;
   bool _pickingPhoto = false;
+  bool _photoChanged = false;
+  bool _savingProfile = false;
 
   @override
   void initState() {
@@ -137,6 +140,7 @@ class _EditProfilPageState extends State<EditProfilPage> {
 
       setState(() {
         _photo = bytes;
+        _photoChanged = true;
       });
     } catch (_) {
       if (mounted) {
@@ -151,12 +155,32 @@ class _EditProfilPageState extends State<EditProfilPage> {
     }
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
+    if (_savingProfile) return;
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
+
+    setState(() {
+      _savingProfile = true;
+    });
+
+    try {
+      if (_photoChanged && _photo != null) {
+        await MobileApi.updateProfilePhoto(_photo!);
+      }
+    } on MobileApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _savingProfile = false;
+      });
+      _showMessage(error.message);
+      return;
+    }
+
+    if (!mounted) return;
 
     _akunViewModel.saveProfile(
       name: _nameController.text,
@@ -593,7 +617,7 @@ class _EditProfilPageState extends State<EditProfilPage> {
             child: SizedBox(
               height: 51 * scale,
               child: ElevatedButton(
-                onPressed: _pickingPhoto ? null : _saveProfile,
+                onPressed: _pickingPhoto || _savingProfile ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _green,
                   foregroundColor: Colors.white,

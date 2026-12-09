@@ -1,8 +1,18 @@
 import '../models/bantuan_faq.dart';
+import '../../auth/repositories/mobile_api.dart';
 
 /// Penyedia jawaban panduan lokal (belum memakai layanan AI online).
 class BantuanRepository {
-  const BantuanRepository();
+  const BantuanRepository({this.fetchData});
+
+  final Future<Map<String, dynamic>> Function()? fetchData;
+
+  Future<BantuanData> ambilData() async {
+    final json = fetchData == null
+        ? await MobileApi.fetchMobileHelp()
+        : await fetchData!();
+    return BantuanData.fromJson(json);
+  }
 
   // Jawaban bantuan lokal untuk prototipe frontend.
   String answerQuestion(String question) {

@@ -70,6 +70,13 @@ class _BuatLaporanDetailPageState extends State<BuatLaporanDetailPage> {
   Future<void> _addPhoto() async {
     if (_isPickingPhoto) return;
 
+    if (_addedPhotos.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Satu laporan hanya bisa memakai satu foto.')),
+      );
+      return;
+    }
+
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -112,6 +119,13 @@ class _BuatLaporanDetailPageState extends State<BuatLaporanDetailPage> {
 
   Future<void> _continue() async {
     FocusScope.of(context).unfocus();
+
+    if (_addedPhotos.length != 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto wajib ada. Lampirkan satu foto terlebih dahulu.')),
+      );
+      return;
+    }
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;

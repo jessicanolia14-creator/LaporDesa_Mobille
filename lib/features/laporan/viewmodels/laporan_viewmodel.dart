@@ -20,6 +20,9 @@ class LaporanViewModel extends ChangeNotifier {
 
   Future<void> muat() => _repository.muat();
 
+  Future<List<LaporanLokal>> muatRiwayatServer() =>
+      _repository.muatRiwayatServer();
+
   Future<void> simpan(LaporanLokal laporan) => _repository.simpan(laporan);
 
   void _onDataChanged() => notifyListeners();

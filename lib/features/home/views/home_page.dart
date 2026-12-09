@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:lapordesa/features/home/viewmodels/home_viewmodel.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:lapordesa/features/akun/views/akun.dart';
+import 'package:lapordesa/features/akun/views/edit_profil_page.dart';
 import 'package:lapordesa/features/auth/models/demo_account.dart';
+import 'package:lapordesa/features/auth/repositories/mobile_api.dart';
+import 'package:lapordesa/features/bantuan/views/bantuan_page.dart';
+import 'package:lapordesa/features/home/models/home_report.dart';
+import 'package:lapordesa/features/home/viewmodels/home_viewmodel.dart';
 import 'package:lapordesa/features/home/views/home_detail_page.dart';
+import 'package:lapordesa/features/laporan/models/laporan_lokal.dart';
 import 'package:lapordesa/features/laporan/views/buat_laporan.dart';
+import 'package:lapordesa/features/laporan/views/detail_bantuan_banjir.dart';
+import 'package:lapordesa/features/laporan/views/detail_lampu_jalan.dart';
+import 'package:lapordesa/features/laporan/views/detail_riwayat_page.dart';
+import 'package:lapordesa/features/laporan/views/detail_saluran_air.dart';
 import 'package:lapordesa/features/laporan/views/riwayat_laporan.dart';
 import 'package:lapordesa/features/notifikasi/views/notifikasi_page.dart';
-import 'package:lapordesa/features/bantuan/views/bantuan_page.dart';
-import 'package:lapordesa/features/akun/views/akun.dart';
-import 'package:lapordesa/features/laporan/views/detail_lampu_jalan.dart';
-import 'package:lapordesa/features/laporan/views/detail_saluran_air.dart';
-import 'package:lapordesa/features/laporan/views/detail_bantuan_banjir.dart';
-import 'package:lapordesa/features/akun/views/edit_profil_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -39,10 +43,30 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _viewModel.addListener(_refresh);
+
+    // Memuat data warga dari backend.
+    _viewModel.loadMobileData();
+
+    // Memuat ulang profil yang tersimpan di backend.
+    _restoreSignedInProfile();
+  }
+
+  Future<void> _restoreSignedInProfile() async {
+    try {
+      await MobileApi.restoreProfile();
+
+      if (mounted) {
+        setState(() {});
+      }
+    } catch (_) {
+      // Sapaan tetap memakai nama akun lokal jika profil gagal dimuat.
+    }
   }
 
   void _refresh() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -66,6 +90,14 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _fallbackReportImage(IconData icon, double scale) {
+    return Container(
+      color: mint,
+      alignment: Alignment.center,
+      child: Icon(icon, size: 30 * scale, color: darkGreen),
+    );
+  }
+
   void _selectReport(int index) {
     _viewModel.selectReport(index);
   }
@@ -76,37 +108,56 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted) return;
 
-    // Membaca ulang nama dan foto setelah kembali dari halaman Akun.
     if (selectedTab != null) {
       _viewModel.selectTab(selectedTab);
     }
   }
 
   Future<void> _showReport(int index) async {
+    if (index < 0 || index >= _viewModel.reports.length) return;
+
     _selectReport(index);
+    final HomeReport report = _viewModel.reports[index];
 
-    final int? selectedTab = await Navigator.of(context).push<int>(
-      MaterialPageRoute<int>(
-        builder: (_) {
-          switch (index) {
-            case 0:
-              return const ReportDetailPage();
+    final Widget detailPage;
+    if (report.serverId != null) {
+      // Laporan dari backend memakai halaman detail riwayat yang sudah ada.
+      detailPage = DetailRiwayatPage(
+        laporan: LaporanLokal(
+          judul: report.title,
+          deskripsi: report.description,
+          foto: const [],
+          lokasi: report.address ?? '',
+          rt: DemoAccount.rt,
+          patokan: '',
+          dibuatPada: report.createdAt ?? DateTime.now(),
+          fotoUrl: report.photoUrl,
+          serverId: report.serverId,
+          status: report.status,
+        ),
+      );
+    } else {
+      // Pertahankan detail lokal untuk kartu contoh yang lama.
+      switch (index) {
+        case 0:
+          detailPage = const ReportDetailPage();
+          break;
+        case 1:
+          detailPage = const DetailLampuJalanPage();
+          break;
+        case 2:
+          detailPage = const DetailSaluranAirPage();
+          break;
+        case 3:
+          detailPage = const DetailBantuanBanjirPage();
+          break;
+        default:
+          detailPage = const ReportDetailPage();
+      }
+    }
 
-            case 1:
-              return const DetailLampuJalanPage();
-
-            case 2:
-              return const DetailSaluranAirPage();
-
-            case 3:
-              return const DetailBantuanBanjirPage();
-
-            default:
-              return const ReportDetailPage();
-          }
-        },
-      ),
-    );
+    final int? selectedTab = await Navigator.of(context)
+        .push<int>(MaterialPageRoute<int>(builder: (_) => detailPage));
 
     if (!mounted) return;
 
@@ -254,9 +305,12 @@ class _HomePageState extends State<HomePage> {
             label: 'Notifikasi',
             icon: Icons.notifications_none_outlined,
             scale: scale,
-            showDot: true,
+            showDot: _viewModel.unreadCount > 0,
             onTap: () async {
               final int? selectedTab = await NotifikasiPage.open(context);
+
+              // Perbarui jumlah notifikasi belum dibaca setelah kembali.
+              await _viewModel.loadMobileData();
 
               if (!mounted) return;
 
@@ -276,6 +330,7 @@ class _HomePageState extends State<HomePage> {
 
     switch (status) {
       case 'Ditangani':
+      case 'Ditolak':
         background = const Color(0xFFFFE5E7);
         foreground = const Color(0xFFE94853);
         break;
@@ -309,14 +364,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _reportCard(int index, double scale) {
-    final report = _viewModel.reports[index];
-    final isSelected = _viewModel.selectedReportIndex == index;
+    final HomeReport report = _viewModel.reports[index];
+    final bool isSelected = _viewModel.selectedReportIndex == index;
 
-    final titleColor = isSelected ? const Color(0xFF092F24) : Colors.black;
-
-    final descriptionColor = isSelected ? const Color(0xFF123D30) : muted;
-
-    final radius = BorderRadius.circular(15 * scale);
+    final Color titleColor = isSelected
+        ? const Color(0xFF092F24)
+        : Colors.black;
+    final Color descriptionColor = isSelected ? const Color(0xFF123D30) : muted;
+    final BorderRadius radius = BorderRadius.circular(15 * scale);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 12 * scale),
@@ -354,22 +409,29 @@ class _HomePageState extends State<HomePage> {
                         border: Border.all(color: const Color(0xFFCDD4D9)),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        report.image,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: mint,
-                            alignment: Alignment.center,
-                            child: Icon(
-                              report.fallbackIcon,
-                              size: 30 * scale,
-                              color: darkGreen,
+                      child: report.photoUrl != null
+                          ? Image.network(
+                              report.photoUrl!,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                              errorBuilder: (context, error, stackTrace) {
+                                return _fallbackReportImage(
+                                  report.fallbackIcon,
+                                  scale,
+                                );
+                              },
+                            )
+                          : Image.asset(
+                              report.image,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                              errorBuilder: (context, error, stackTrace) {
+                                return _fallbackReportImage(
+                                  report.fallbackIcon,
+                                  scale,
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
                     ),
                     SizedBox(width: 9 * scale),
                     Expanded(
@@ -436,8 +498,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHome(double scale) {
-    final name = DemoAccount.name.trim();
-    final displayName = name.isEmpty ? 'Warga' : name;
+    final String name = DemoAccount.name.trim();
+    final String displayName = name.isEmpty ? 'Warga' : name;
 
     return ListView(
       key: const PageStorageKey<String>('home-scroll'),
@@ -573,7 +635,7 @@ class _HomePageState extends State<HomePage> {
     required IconData selectedIcon,
     required double scale,
   }) {
-    final isSelected = _viewModel.selectedIndex == index;
+    final bool isSelected = _viewModel.selectedIndex == index;
 
     return Expanded(
       child: Semantics(
@@ -657,9 +719,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final contentWidth = screenWidth > 480 ? 480.0 : screenWidth;
-    final scale = contentWidth / 390.0;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double contentWidth = screenWidth > 480 ? 480.0 : screenWidth;
+    final double scale = contentWidth / 390.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
